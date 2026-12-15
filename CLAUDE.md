@@ -27,6 +27,7 @@ Claude는 작업을 시작하기 전에 이 파일을 먼저 읽어요.
 - docs/03_domain-story.md 도메인 스토리
 - docs/04_prd.md PRD
 - docs/decisions.md 구현 전 결정 사항 (모두 확정, 기능을 만들 때 이 규칙을 따름)
+- docs/slices.md 버티컬 슬라이스 목록 (만드는 순서, 완료 조건)
 
 ## 내 서비스 (필요하면 나중에 채워요)
 
