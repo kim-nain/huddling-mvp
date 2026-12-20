@@ -1,9 +1,9 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { deleteScrap, setSeen } from "./actions";
+import { deleteScrap, setSeen, updateMemo, updateTitle } from "./actions";
+import { InlineEditor } from "./inline-editor";
 import { Thumbnail } from "./thumbnail";
-import { TitleEditor } from "./title-editor";
 
 type Scrap = {
   id: string;
@@ -29,6 +29,10 @@ export function ScrapCard({ scrap }: { scrap: Scrap }) {
     });
   }
 
+  function open() {
+    if (!seen) changeSeen(true);
+  }
+
   function remove() {
     if (!window.confirm("지울까요? 되살릴 수 없어요")) return;
     startDeleting(async () => {
@@ -49,16 +53,39 @@ export function ScrapCard({ scrap }: { scrap: Scrap }) {
       >
         {seen ? "봄" : "안 봄"}
       </button>
-      <TitleEditor
-        id={scrap.id}
-        title={scrap.title}
-        url={scrap.url}
-        onOpen={() => {
-          if (!seen) changeSeen(true);
-        }}
-      />
+      <InlineEditor
+        label="제목"
+        buttonText="제목 고치기"
+        value={scrap.title}
+        maxLength={300}
+        onSave={(next) => updateTitle(scrap.id, next)}
+      >
+        <p className="line-clamp-2 break-words font-medium">
+          <a
+            href={scrap.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={open}
+            // 마우스 가운데 버튼으로 열어도 '봄'이 되게 한다.
+            onAuxClick={(e) => {
+              if (e.button === 1) open();
+            }}
+            className="after:absolute after:inset-0"
+          >
+            {scrap.title}
+          </a>
+        </p>
+      </InlineEditor>
       <p className="mt-1 truncate text-xs text-gray-500">{scrap.site}</p>
-      {scrap.memo && <p className="mt-2 break-words">{scrap.memo}</p>}
+      <InlineEditor
+        label="메모"
+        buttonText={scrap.memo ? "메모 고치기" : "메모 쓰기"}
+        value={scrap.memo ?? ""}
+        maxLength={100}
+        onSave={(next) => updateMemo(scrap.id, next)}
+      >
+        {scrap.memo && <p className="break-words">{scrap.memo}</p>}
+      </InlineEditor>
       <button
         disabled={deleting}
         onClick={remove}

@@ -125,3 +125,31 @@ export async function deleteScrap(id: string): Promise<string | null> {
   refresh();
   return null;
 }
+
+// "메모 고치기": 메모 한 칸만 바꾼다. 비워서 저장하면 메모가 없어진다.
+export async function updateMemo(
+  id: string,
+  memo: string,
+): Promise<string | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return "로그인한 뒤 고칠 수 있어요";
+
+  const next = String(memo).trim();
+  if (next.length > 100) return "메모는 100자까지 쓸 수 있어요";
+
+  const { data, error } = await supabase
+    .from("scraps")
+    .update({ memo: next || null })
+    .eq("id", id)
+    .select("id");
+  if (error || data.length === 0) {
+    console.error("메모 고치기 실패:", error?.message ?? "스크랩 없음");
+    return "고치지 못했어요. 다시 시도해 주세요";
+  }
+
+  refresh();
+  return null;
+}

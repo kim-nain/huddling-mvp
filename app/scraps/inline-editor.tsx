@@ -1,51 +1,42 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { updateTitle } from "./actions";
 
-export function TitleEditor({
-  id,
-  title,
-  url,
-  onOpen,
+// 글 아래 "고치기" 버튼을 누르면 그 자리에서 고치는 칸. 제목과 메모가 같이 쓴다.
+export function InlineEditor({
+  label,
+  buttonText,
+  value,
+  maxLength,
+  onSave,
+  children,
 }: {
-  id: string;
-  title: string;
-  url: string;
-  onOpen: () => void;
+  label: string;
+  buttonText: string;
+  value: string;
+  maxLength: number;
+  // 저장하지 못하면 이유를 돌려준다.
+  onSave: (next: string) => Promise<string | null>;
+  children: React.ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(title);
+  const [draft, setDraft] = useState(value);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   if (!editing) {
     return (
       <div className="mt-1">
-        <p className="line-clamp-2 break-words font-medium">
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onOpen}
-            // 마우스 가운데 버튼으로 열어도 '봄'이 되게 한다.
-            onAuxClick={(e) => {
-              if (e.button === 1) onOpen();
-            }}
-            className="after:absolute after:inset-0"
-          >
-            {title}
-          </a>
-        </p>
+        {children}
         <button
           onClick={() => {
-            setDraft(title);
+            setDraft(value);
             setMessage(null);
             setEditing(true);
           }}
           className="relative z-10 mt-1 text-xs underline"
         >
-          제목 고치기
+          {buttonText}
         </button>
       </div>
     );
@@ -56,17 +47,18 @@ export function TitleEditor({
       onSubmit={(e) => {
         e.preventDefault();
         startTransition(async () => {
-          const problem = await updateTitle(id, draft);
+          const problem = await onSave(draft);
           setMessage(problem);
           if (!problem) setEditing(false);
         });
       }}
-      className="mt-1 flex flex-col gap-1"
+      // 카드 전체를 덮는 링크보다 위에 있어야 칸을 누를 수 있다.
+      className="relative z-10 mt-1 flex flex-col gap-1"
     >
       <input
         autoFocus
-        aria-label="제목"
-        maxLength={300}
+        aria-label={label}
+        maxLength={maxLength}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         disabled={pending}
