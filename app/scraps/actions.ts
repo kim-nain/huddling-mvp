@@ -81,3 +81,28 @@ export async function updateTitle(
   refresh();
   return null;
 }
+
+// 카드를 열거나 표시를 누르면 봄/안 봄을 바꾼다. 못 바꾸면 이유를 돌려준다.
+export async function setSeen(
+  id: string,
+  seen: boolean,
+): Promise<string | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return "로그인한 뒤 바꿀 수 있어요";
+
+  const { data, error } = await supabase
+    .from("scraps")
+    .update({ is_seen: seen === true })
+    .eq("id", id)
+    .select("id");
+  if (error || data.length === 0) {
+    console.error("봄 표시 바꾸기 실패:", error?.message ?? "스크랩 없음");
+    return "'봄' 표시를 바꾸지 못했어요";
+  }
+
+  refresh();
+  return null;
+}

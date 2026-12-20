@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { Thumbnail } from "./thumbnail";
-import { TitleEditor } from "./title-editor";
+import { ScrapCard } from "./scrap-card";
 
 // 내 스크랩을 최근 저장 순으로 보여 준다. 남의 것은 DB 권한 규칙(RLS)이 막는다.
 export async function ScrapList() {
@@ -25,13 +24,18 @@ export async function ScrapList() {
         const site =
           scrap.site_name ?? new URL(scrap.url).hostname.replace(/^www\./, "");
         return (
-          <li key={scrap.id} className="rounded border p-3 text-sm">
-            <Thumbnail src={scrap.thumbnail_url} />
-            {!scrap.is_seen && <p className="mt-2 text-xs font-bold">안 봄</p>}
-            <TitleEditor id={scrap.id} title={scrap.title ?? site} />
-            <p className="mt-1 truncate text-xs text-gray-500">{site}</p>
-            {scrap.memo && <p className="mt-2 break-words">{scrap.memo}</p>}
-          </li>
+          <ScrapCard
+            key={scrap.id}
+            scrap={{
+              id: scrap.id,
+              url: scrap.url,
+              title: scrap.title ?? site,
+              site,
+              thumbnailUrl: scrap.thumbnail_url,
+              memo: scrap.memo,
+              isSeen: scrap.is_seen,
+            }}
+          />
         );
       })}
     </ul>

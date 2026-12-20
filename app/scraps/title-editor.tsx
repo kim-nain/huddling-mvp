@@ -3,7 +3,17 @@
 import { useState, useTransition } from "react";
 import { updateTitle } from "./actions";
 
-export function TitleEditor({ id, title }: { id: string; title: string }) {
+export function TitleEditor({
+  id,
+  title,
+  url,
+  onOpen,
+}: {
+  id: string;
+  title: string;
+  url: string;
+  onOpen: () => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(title);
   const [message, setMessage] = useState<string | null>(null);
@@ -12,14 +22,28 @@ export function TitleEditor({ id, title }: { id: string; title: string }) {
   if (!editing) {
     return (
       <div className="mt-1">
-        <p className="line-clamp-2 break-words font-medium">{title}</p>
+        <p className="line-clamp-2 break-words font-medium">
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onOpen}
+            // 마우스 가운데 버튼으로 열어도 '봄'이 되게 한다.
+            onAuxClick={(e) => {
+              if (e.button === 1) onOpen();
+            }}
+            className="after:absolute after:inset-0"
+          >
+            {title}
+          </a>
+        </p>
         <button
           onClick={() => {
             setDraft(title);
             setMessage(null);
             setEditing(true);
           }}
-          className="mt-1 text-xs underline"
+          className="relative z-10 mt-1 text-xs underline"
         >
           제목 고치기
         </button>
