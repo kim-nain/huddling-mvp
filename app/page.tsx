@@ -25,7 +25,7 @@ async function Library({
 }) {
   // 로그인 확인은 현재 시각을 쓰므로, 미리 그려 두지 않고 요청이 올 때 실행한다.
   await connection();
-  const { error } = await searchParams;
+  const { error, filter } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -64,7 +64,7 @@ async function Library({
       {user && (
         <>
           <SaveForm />
-          <ScrapList />
+          <ScrapList unseenOnly={filter === "unseen"} />
         </>
       )}
     </>
