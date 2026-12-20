@@ -21,6 +21,8 @@ export async function signInWithGoogle() {
     provider: "google",
     options: {
       redirectTo: `${await siteOrigin()}/auth/callback`,
+      // 로그인할 때마다 구글 계정을 고르게 한다. 없으면 마지막 계정으로 바로 로그인된다.
+      queryParams: { prompt: "select_account" },
     },
   });
 
