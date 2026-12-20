@@ -6,8 +6,11 @@ import "./globals.css";
 const noto = Noto_Sans_KR({ variable: "--font-noto", preload: false });
 
 export const metadata: Metadata = {
+  // 공유 이미지(opengraph-image.png)의 전체 주소를 만들 때 쓴다.
+  metadataBase: new URL("https://jupjupbox.vercel.app"),
   title: "줍줍",
-  description: "링크를 붙여 넣으면 제목과 썸네일 카드로 모아 주는 스크랩 보관함",
+  description: "나중에 보려던 링크를 카드로 모아 보세요",
+  openGraph: { siteName: "줍줍", locale: "ko_KR", type: "website" },
 };
 
 export const viewport: Viewport = {
