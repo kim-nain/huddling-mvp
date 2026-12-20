@@ -12,7 +12,8 @@ export function EmptyLibrary({ isGuest }: { isGuest: boolean }) {
   return (
     <>
       <h1 className="mt-9 text-[30px] leading-[1.34] font-bold tracking-[-0.045em] md:text-[34px]">
-        나중에 보려던 링크, <br className="md:hidden" />
+        나중에 보려던 링크,
+        <br />
         <span className="marker">여기에</span> 모아 보세요
       </h1>
       <p className="mt-3 text-base leading-[1.6] text-sub">
