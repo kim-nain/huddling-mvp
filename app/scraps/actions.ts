@@ -15,6 +15,10 @@ const LOGIN = "로그인한 뒤 할 수 있어요";
 const RETRY = "다시 시도해 주세요";
 const SAME_NAME = "이미 있는 이름이에요";
 
+// DB가 개수 제한에 걸렸다고 알려 주는 번호 (supabase/migrations/20261220_limits.sql)
+const LIMIT = "JJ001";
+const FULL = "보관함이 가득 찼어요 (5,000개). 안 보는 것을 지워 주세요";
+
 // 로그인한 사람의 DB 연결. 로그인하지 않았으면 null.
 // 남의 것을 건드리는 일은 DB 권한 규칙(RLS)이 한 번 더 막는다.
 async function signedIn() {
@@ -53,6 +57,7 @@ export async function saveScrap(formData: FormData): Promise<SaveResult> {
   if (error?.code === "23505") {
     return { saved: false, message: "이미 저장한 링크예요" };
   }
+  if (error?.code === LIMIT) return { saved: false, message: FULL };
   if (error) {
     console.error("스크랩 저장 실패:", error.message);
     return { saved: false, message: `저장하지 못했어요. ${RETRY}` };
@@ -133,6 +138,7 @@ export async function restoreScrap(scrap: Scrap): Promise<string | null> {
   if (!supabase) return LOGIN;
 
   const { error } = await supabase.rpc("import_scraps", { items: [scrap] });
+  if (error?.code === LIMIT) return FULL;
   if (error) {
     console.error("스크랩 되돌리기 실패:", error.message);
     return `되돌리지 못했어요. ${RETRY}`;
@@ -158,6 +164,9 @@ export async function createCategory(
     .select("id, name")
     .single();
   if (error?.code === "23505") return { problem: SAME_NAME };
+  if (error?.code === LIMIT) {
+    return { problem: "카테고리는 200개까지 만들 수 있어요" };
+  }
   if (error) {
     console.error("카테고리 만들기 실패:", error.message);
     return { problem: `만들지 못했어요. ${RETRY}` };

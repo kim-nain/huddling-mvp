@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Dialog, Problem, SubmitButton, TextField } from "./dialog";
 import { PlusIcon } from "./icons";
 import { Thumbnail } from "./thumbnail";
+import { orProblem, TRY_LATER } from "./try-action";
 import type { Actions, Category, Scrap } from "./types";
 import { siteOf } from "./use-scrap";
 
@@ -52,7 +53,9 @@ export function ScrapDialog({
   function makeCategory() {
     if (making) return;
     startMaking(async () => {
-      const result = await actions.createCategory(newName ?? "");
+      const result = await actions
+        .createCategory(newName ?? "")
+        .catch(() => ({ problem: TRY_LATER }));
       if ("problem" in result) {
         setMessage(result.problem);
         return;
@@ -76,7 +79,9 @@ export function ScrapDialog({
                 setMessage("새 카테고리 옆의 '만들기'를 먼저 눌러 주세요");
                 return;
               }
-              const problem = await actions.updateScrap(scrap.id, draft);
+              const problem = await orProblem(
+                actions.updateScrap(scrap.id, draft),
+              );
               setMessage(problem);
               if (!problem) close();
             });

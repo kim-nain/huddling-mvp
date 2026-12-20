@@ -1,4 +1,5 @@
 import {
+  GUEST_LIMIT,
   categoryProblem,
   memoProblem,
   readSaveForm,
@@ -10,6 +11,7 @@ import type { Actions, Category, SaveResult, Scrap } from "./types";
 // 로그인 전 스크랩과 카테고리는 이 브라우저에만 저장한다 (decisions 1-2번).
 const FAILED = "이 브라우저에 저장하지 못했어요. 다시 시도해 주세요";
 const DUPLICATE = "이미 저장한 링크예요";
+const FULL = `${GUEST_LIMIT}개까지예요. 로그인하면 더 모을 수 있어요`;
 const SAME_NAME = "이미 있는 이름이에요";
 
 export const guestScraps = browserList<Scrap>(
@@ -76,16 +78,28 @@ function patch(id: string, next: Partial<Scrap>) {
   );
 }
 
+// 이미 있는 링크이거나 개수가 다 찼으면 저장하지 않는다.
+// 전에 더 많이 저장해 둔 것과 되돌리기는 막지 않는다.
+function refusal(url: string): SaveResult | null {
+  if (hasLink(url)) return { saved: false, message: DUPLICATE };
+  return guestScraps.read().length >= GUEST_LIMIT
+    ? { saved: false, message: FULL, needsLogin: true }
+    : null;
+}
+
 const hasLink = (url: string) => guestScraps.read().some((s) => s.url === url);
 
 export async function saveGuestScrap(formData: FormData): Promise<SaveResult> {
   const { url, problem, savedMessage } = readSaveForm(formData);
   if (problem) return { saved: false, message: problem };
-  if (hasLink(url)) return { saved: false, message: DUPLICATE };
+  const before = refusal(url);
+  if (before) return before;
 
   // 다른 사이트 정보는 브라우저에서 못 가져와서 서버에 부탁한다. 안 되면 비워 둔다.
   const preview = await getPreview(url).catch(() => null);
-  if (hasLink(url)) return { saved: false, message: DUPLICATE };
+  // 기다리는 동안 다른 탭에서 저장했을 수 있어서 한 번 더 본다.
+  const after = refusal(url);
+  if (after) return after;
 
   const scrap: Scrap = {
     id: crypto.randomUUID(),

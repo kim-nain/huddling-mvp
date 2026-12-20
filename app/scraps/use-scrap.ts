@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
+import { orProblem } from "./try-action";
 import type { Actions, Scrap } from "./types";
 import { showUndo } from "./undo-toast";
 
@@ -15,7 +16,7 @@ export function useScrap(scrap: Scrap, actions: Actions) {
   function changeSeen(next: boolean) {
     startTransition(async () => {
       showSeen(next);
-      setMessage(await actions.setSeen(scrap.id, next));
+      setMessage(await orProblem(actions.setSeen(scrap.id, next)));
     });
   }
 
@@ -32,7 +33,7 @@ export function useScrap(scrap: Scrap, actions: Actions) {
     // 물어보는 일은 카드가 한다. 그래도 잘못 지웠으면 아래에 뜨는 '되돌리기'로 살린다.
     remove: () =>
       startRemoving(async () => {
-        const problem = await actions.removeScrap(scrap.id);
+        const problem = await orProblem(actions.removeScrap(scrap.id));
         setMessage(problem);
         if (!problem) {
           showUndo({ restore: () => actions.restoreScrap(scrap) });

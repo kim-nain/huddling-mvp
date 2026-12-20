@@ -19,6 +19,8 @@ export type View = "home" | "unseen" | "all";
 export type SaveResult = {
   saved: boolean;
   message: string;
+  // 로그인 전 개수가 다 차서 저장하지 못했다. 로그인을 안내하는 창을 띄운다.
+  needsLogin?: boolean;
   // 방금 저장한 것. 저장 팝업에서 제목, 메모, 카테고리를 고칠 때 쓴다.
   scrap?: Scrap;
 };

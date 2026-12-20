@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Dialog, Problem, SubmitButton, TextField } from "./dialog";
 import { PlusIcon } from "./icons";
 import { useSearch } from "./search";
+import { orProblem } from "./try-action";
 import type { Actions, Category } from "./types";
 
 // 로고 아래의 카테고리 줄: 전체, +, 만든 카테고리. 넘치면 옆으로 넘긴다.
@@ -110,7 +111,7 @@ export function NameDialog({
           onSubmit={(e) => {
             e.preventDefault();
             startTransition(async () => {
-              const problem = await onSave(name);
+              const problem = await orProblem(onSave(name));
               setMessage(problem);
               if (!problem) close();
             });

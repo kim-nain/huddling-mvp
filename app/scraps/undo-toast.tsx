@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { orProblem } from "./try-action";
 
 type Undo = { restore: () => Promise<string | null> };
 
@@ -64,7 +65,7 @@ function Toast({ undo }: { undo: Undo }) {
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
-            const problem = await undo.restore();
+            const problem = await orProblem(undo.restore());
             if (problem) setMessage(problem);
             else if (current === undo) showUndo(null);
           })

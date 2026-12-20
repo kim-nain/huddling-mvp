@@ -1,8 +1,10 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
+import { LoginDialog } from "./login-dialog";
 import { ScrapDialog } from "./scrap-dialog";
 import { useSearch } from "./search";
+import { TRY_LATER } from "./try-action";
 import type { Actions, Category, SaveResult } from "./types";
 
 // 링크 칸. 휴대폰은 화면 맨 아래에 떠 있고, PC는 맨 위 가운데에 있다.
@@ -24,16 +26,22 @@ export function SaveForm({
   // 안내를 닫으면 그 저장 결과는 더 보여 주지 않는다.
   const [closed, setClosed] = useState<SaveResult | null>(null);
   const [result, action, pending] = useActionState(
-    async (_prev: SaveResult | null, formData: FormData) => {
-      const next = await save(formData);
+    async (
+      _prev: SaveResult | null,
+      formData: FormData,
+    ): Promise<SaveResult> => {
+      const next: SaveResult = await save(formData).catch((error: unknown) => {
+        console.error("저장 요청 실패:", error);
+        return { saved: false, message: TRY_LATER };
+      });
       // 저장하지 못했으면 쓴 내용을 그대로 남겨 둔다.
       if (next.saved) {
         setLink("");
         // 찾는 중이었으면 끝내고, 방금 저장한 카드를 보여 준다.
         setQuery("");
-        // 휴대폰 글자판을 내려서 저장 팝업이 가리지 않게 한다.
-        input.current?.blur();
       }
+      // 휴대폰 글자판을 내려서 뜨는 창이 가리지 않게 한다.
+      if (next.saved || next.needsLogin) input.current?.blur();
       return next;
     },
     null,
@@ -87,13 +95,14 @@ export function SaveForm({
           role="status"
           className="absolute inset-x-0 bottom-full flex justify-center pb-2 md:top-full md:bottom-auto md:pt-2 md:pb-0"
         >
-          {shown && !saved && (
+          {shown && !saved && !shown.needsLogin && (
             <p className="rounded-full bg-white px-4 py-2 text-sm font-semibold shadow-[0_8px_28px_rgba(22,24,27,0.18)]">
               {shown.message}
             </p>
           )}
         </div>
       </div>
+      {shown?.needsLogin && <LoginDialog onClose={() => setClosed(result)} />}
       {/* 링크는 이미 저장됐다. 창을 그냥 닫아도 스크랩은 남는다. */}
       {saved && (
         <ScrapDialog

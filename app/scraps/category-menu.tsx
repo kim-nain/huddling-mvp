@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { NameDialog } from "./category-bar";
 import { ConfirmButtons, Dialog, Problem } from "./dialog";
 import { MoreIcon } from "./icons";
+import { orProblem } from "./try-action";
 import type { Actions, Category } from "./types";
 
 // 카테고리 제목 옆의 ··· 버튼: 이름 바꾸기, 카테고리 지우기
@@ -125,7 +126,7 @@ function RemoveDialog({
             onCancel={close}
             onConfirm={() =>
               startTransition(async () => {
-                const problem = await removeCategory(category.id);
+                const problem = await orProblem(removeCategory(category.id));
                 setMessage(problem);
                 if (!problem) router.replace("/");
               })

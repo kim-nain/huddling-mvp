@@ -1,3 +1,5 @@
+import { GUEST_LIMIT } from "@/lib/scrap-input";
+
 // 예시는 저장되지 않고, 눌러도 열리지 않는다 (decisions 10번).
 const EXAMPLES = [
   { image: "/examples/1.svg", title: "겨울 니트 코디 10가지", info: "블로그 · 색 조합 참고" },
@@ -10,16 +12,22 @@ export function EmptyLibrary({ isGuest }: { isGuest: boolean }) {
   return (
     <>
       <h1 className="mt-9 text-[30px] leading-[1.34] font-bold tracking-[-0.045em] md:text-[34px]">
-        나중에 보려던 링크,
-        <br />
+        나중에 보려던 링크, <br className="md:hidden" />
         <span className="marker">여기에</span> 모아 보세요
       </h1>
       <p className="mt-3 text-base leading-[1.6] text-sub">
         <span className="md:hidden">아래</span>
-        <span className="max-md:hidden">위</span> 칸에 링크를 붙여 넣으면
-        <br />
+        <span className="max-md:hidden">위</span> 칸에 링크를 붙여 넣으면{" "}
+        <br className="md:hidden" />
         제목과 사진이 있는 카드가 돼요.
       </p>
+      {isGuest && (
+        <p className="mt-3 text-base font-bold">
+          로그인 없이 {GUEST_LIMIT}개까지 모을 수 있어요.{" "}
+          <br className="md:hidden" />
+          편하게 써 보세요.
+        </p>
+      )}
       <h2 className="mt-10 text-[17px] font-bold tracking-[-0.03em]">
         이렇게 모여요
       </h2>
@@ -49,9 +57,9 @@ export function EmptyLibrary({ isGuest }: { isGuest: boolean }) {
       </ul>
       {isGuest && (
         <p className="mt-6 text-sm leading-[1.6] text-sub">
-          로그인하지 않아도 이 브라우저에 저장돼요.
+          로그인 전에는 이 브라우저에만 저장돼요.
           <br />
-          구글로 계속하면 다른 기기에서도 볼 수 있어요.
+          구글로 계속하면 더 많이 모으고 다른 기기에서도 볼 수 있어요.
         </p>
       )}
     </>

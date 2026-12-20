@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GUEST_LIMIT } from "@/lib/scrap-input";
 import { CategoryBar } from "./category-bar";
 import { CategoryMenu } from "./category-menu";
 import { EmptyLibrary } from "./empty-library";
@@ -10,6 +11,9 @@ import type { Actions, Category, Scrap, View } from "./types";
 // 첫 화면에 보여 주는 개수. 나머지는 '모두 보기'에서 본다.
 const HOME_UNSEEN = 4;
 const HOME_ALL = 8;
+
+// 로그인 전에는 자리가 3개 남았을 때부터 미리 알려 준다.
+const WARN_FROM = GUEST_LIMIT - 3;
 
 const TITLE =
   "text-2xl leading-[1.35] font-bold tracking-[-0.045em] md:text-[30px]";
@@ -56,11 +60,14 @@ function Shelf({
 
   const shared = { categories, actions };
   const bar = (
-    <CategoryBar
-      categories={categories}
-      current={category}
-      createCategory={actions.createCategory}
-    />
+    <>
+      <CategoryBar
+        categories={categories}
+        current={category}
+        createCategory={actions.createCategory}
+      />
+      {isGuest && all.length >= WARN_FROM && <LimitNotice count={all.length} />}
+    </>
   );
 
   if (view !== "home") {
@@ -202,5 +209,20 @@ function ViewLink({
     >
       {children}
     </Link>
+  );
+}
+
+function LimitNotice({ count }: { count: number }) {
+  return (
+    <p className="mt-3 rounded-[18px] bg-white px-4 py-3 text-sm leading-[1.6] md:mt-4">
+      <b>
+        {count >= GUEST_LIMIT
+          ? `로그인 전에 저장할 수 있는 ${GUEST_LIMIT}개가 다 찼어요.`
+          : `로그인 전에는 ${GUEST_LIMIT - count}개 더 저장할 수 있어요.`}
+      </b>{" "}
+      <span className="text-sub">
+        로그인하면 계속 모을 수 있고, 지금 스크랩도 그대로 옮겨져요.
+      </span>
+    </p>
   );
 }
