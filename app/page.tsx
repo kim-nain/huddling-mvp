@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { signInWithGoogle, signOut } from "./auth/actions";
+import { saveScrap } from "./scraps/actions";
+import { GuestLibrary } from "./scraps/guest-library";
+import { MoveGuestScraps } from "./scraps/move-guest-scraps";
 import { SaveForm } from "./scraps/save-form";
 import { ScrapList } from "./scraps/scrap-list";
 
@@ -26,6 +29,7 @@ async function Library({
   // 로그인 확인은 현재 시각을 쓰므로, 미리 그려 두지 않고 요청이 올 때 실행한다.
   await connection();
   const { error, filter } = await searchParams;
+  const unseenOnly = filter === "unseen";
   const supabase = await createClient();
   const {
     data: { user },
@@ -61,11 +65,14 @@ async function Library({
         )}
       </section>
 
-      {user && (
+      {user ? (
         <>
-          <SaveForm />
-          <ScrapList unseenOnly={filter === "unseen"} />
+          <MoveGuestScraps />
+          <SaveForm save={saveScrap} />
+          <ScrapList unseenOnly={unseenOnly} />
         </>
+      ) : (
+        <GuestLibrary unseenOnly={unseenOnly} />
       )}
     </>
   );

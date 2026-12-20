@@ -1,14 +1,18 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { saveScrap, type SaveResult } from "./actions";
+import type { SaveResult } from "./types";
 
-export function SaveForm() {
+export function SaveForm({
+  save,
+}: {
+  save: (formData: FormData) => Promise<SaveResult>;
+}) {
   const [link, setLink] = useState("");
   const [memo, setMemo] = useState("");
   const [result, action, pending] = useActionState(
     async (_prev: SaveResult | null, formData: FormData) => {
-      const next = await saveScrap(formData);
+      const next = await save(formData);
       // 저장하지 못했으면 쓴 내용을 그대로 남겨 둔다.
       if (next.saved) {
         setLink("");

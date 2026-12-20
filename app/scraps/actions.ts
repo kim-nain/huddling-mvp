@@ -1,11 +1,11 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { extractLinks } from "@/lib/extract-links";
-import { fetchPreview } from "@/lib/fetch-preview";
+import { fetchPreview, type Preview } from "@/lib/fetch-preview";
+import { memoProblem, readSaveForm, titleProblem } from "@/lib/scrap-input";
 import { createClient } from "@/lib/supabase/server";
-
-export type SaveResult = { saved: boolean; message: string };
+import type { GuestScrap } from "./guest-store";
+import type { SaveResult } from "./types";
 
 // "저장" 버튼: 붙여 넣은 글에서 첫 번째 주소를 꺼내 내 보관함에 넣는다.
 export async function saveScrap(formData: FormData): Promise<SaveResult> {
@@ -15,23 +15,16 @@ export async function saveScrap(formData: FormData): Promise<SaveResult> {
   } = await supabase.auth.getUser();
   if (!user) return { saved: false, message: "로그인한 뒤 저장할 수 있어요" };
 
-  const links = extractLinks(String(formData.get("link") ?? ""));
-  if (links.length === 0) {
-    return { saved: false, message: "링크 주소를 붙여 넣어 주세요" };
-  }
-
-  const memo = String(formData.get("memo") ?? "").trim();
-  if (memo.length > 100) {
-    return { saved: false, message: "메모는 100자까지 쓸 수 있어요" };
-  }
+  const { url, memo, problem, savedMessage } = readSaveForm(formData);
+  if (problem) return { saved: false, message: problem };
 
   // 못 가져와도 저장은 한다. 그때는 제목과 썸네일이 비어 있다.
-  const preview = await fetchPreview(links[0]);
+  const preview = await fetchPreview(url);
 
   // 주인(user_id)은 DB가 로그인한 사람으로 자동으로 채운다.
   const { error } = await supabase.from("scraps").insert({
-    url: links[0],
-    memo: memo || null,
+    url,
+    memo,
     title: preview.title,
     thumbnail_url: preview.thumbnailUrl,
     site_name: preview.siteName,
@@ -46,11 +39,7 @@ export async function saveScrap(formData: FormData): Promise<SaveResult> {
   }
 
   refresh();
-  return {
-    saved: true,
-    message:
-      links.length > 1 ? "링크가 여러 개라 첫 번째만 저장했어요" : "저장했어요",
-  };
+  return { saved: true, message: savedMessage };
 }
 
 // "제목 고치기": 제목 한 칸만 바꾼다. 못 바꾸면 이유를 돌려준다.
@@ -65,8 +54,8 @@ export async function updateTitle(
   if (!user) return "로그인한 뒤 고칠 수 있어요";
 
   const next = String(title).trim();
-  if (!next) return "제목을 적어 주세요";
-  if (next.length > 300) return "제목은 300자까지 쓸 수 있어요";
+  const problem = titleProblem(next);
+  if (problem) return problem;
 
   const { data, error } = await supabase
     .from("scraps")
@@ -138,7 +127,8 @@ export async function updateMemo(
   if (!user) return "로그인한 뒤 고칠 수 있어요";
 
   const next = String(memo).trim();
-  if (next.length > 100) return "메모는 100자까지 쓸 수 있어요";
+  const problem = memoProblem(next);
+  if (problem) return problem;
 
   const { data, error } = await supabase
     .from("scraps")
@@ -152,4 +142,28 @@ export async function updateMemo(
 
   refresh();
   return null;
+}
+
+// 로그인 전 체험용: 제목과 썸네일만 가져와 돌려준다. DB에는 넣지 않는다.
+export async function getPreview(link: string): Promise<Preview | null> {
+  if (typeof link !== "string" || !URL.canParse(link)) return null;
+  return fetchPreview(link);
+}
+
+// 로그인 전 브라우저에 있던 스크랩을 내 계정으로 옮긴다. 성공했는지 돌려준다.
+export async function importScraps(items: GuestScrap[]): Promise<boolean> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !Array.isArray(items)) return false;
+
+  const { error } = await supabase.rpc("import_scraps", { items });
+  if (error) {
+    console.error("스크랩 옮기기 실패:", error.message);
+    return false;
+  }
+
+  refresh();
+  return true;
 }

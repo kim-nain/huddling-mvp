@@ -1,23 +1,23 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { deleteScrap, setSeen, updateMemo, updateTitle } from "./actions";
 import { InlineEditor } from "./inline-editor";
 import { Thumbnail } from "./thumbnail";
+import type { CardActions, Scrap } from "./types";
 
-type Scrap = {
-  id: string;
-  url: string;
-  title: string;
-  site: string;
-  thumbnailUrl: string | null;
-  memo: string | null;
-  isSeen: boolean;
-};
+export function ScrapCard({
+  scrap,
+  actions,
+}: {
+  scrap: Scrap;
+  actions: CardActions;
+}) {
+  const site =
+    scrap.site_name ?? new URL(scrap.url).hostname.replace(/^www\./, "");
+  const title = scrap.title ?? site;
 
-export function ScrapCard({ scrap }: { scrap: Scrap }) {
   // 누르면 바로 화면을 바꾸고, 저장에 실패하면 원래대로 돌아간다.
-  const [seen, showSeen] = useOptimistic(scrap.isSeen);
+  const [seen, showSeen] = useOptimistic(scrap.is_seen);
   const [message, setMessage] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const [deleting, startDeleting] = useTransition();
@@ -25,7 +25,7 @@ export function ScrapCard({ scrap }: { scrap: Scrap }) {
   function changeSeen(next: boolean) {
     startTransition(async () => {
       showSeen(next);
-      setMessage(await setSeen(scrap.id, next));
+      setMessage(await actions.setSeen(scrap.id, next));
     });
   }
 
@@ -36,14 +36,14 @@ export function ScrapCard({ scrap }: { scrap: Scrap }) {
   function remove() {
     if (!window.confirm("지울까요? 되살릴 수 없어요")) return;
     startDeleting(async () => {
-      setMessage(await deleteScrap(scrap.id));
+      setMessage(await actions.remove(scrap.id));
     });
   }
 
   return (
     // 제목 링크가 카드 전체를 덮는다. 버튼은 그 위(z-10)에 있어 따로 눌린다.
     <li className="relative rounded border p-3 text-sm">
-      <Thumbnail src={scrap.thumbnailUrl} />
+      <Thumbnail src={scrap.thumbnail_url} />
       <button
         aria-label={seen ? "봄, 안 봄으로 바꾸기" : "안 봄, 봄으로 바꾸기"}
         onClick={() => changeSeen(!seen)}
@@ -56,9 +56,9 @@ export function ScrapCard({ scrap }: { scrap: Scrap }) {
       <InlineEditor
         label="제목"
         buttonText="제목 고치기"
-        value={scrap.title}
+        value={title}
         maxLength={300}
-        onSave={(next) => updateTitle(scrap.id, next)}
+        onSave={(next) => actions.updateTitle(scrap.id, next)}
       >
         <p className="line-clamp-2 break-words font-medium">
           <a
@@ -72,17 +72,17 @@ export function ScrapCard({ scrap }: { scrap: Scrap }) {
             }}
             className="after:absolute after:inset-0"
           >
-            {scrap.title}
+            {title}
           </a>
         </p>
       </InlineEditor>
-      <p className="mt-1 truncate text-xs text-gray-500">{scrap.site}</p>
+      <p className="mt-1 truncate text-xs text-gray-500">{site}</p>
       <InlineEditor
         label="메모"
         buttonText={scrap.memo ? "메모 고치기" : "메모 쓰기"}
         value={scrap.memo ?? ""}
         maxLength={100}
-        onSave={(next) => updateMemo(scrap.id, next)}
+        onSave={(next) => actions.updateMemo(scrap.id, next)}
       >
         {scrap.memo && <p className="break-words">{scrap.memo}</p>}
       </InlineEditor>
