@@ -1,9 +1,58 @@
-export default function Home() {
+import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { signInWithGoogle, signOut } from "./auth/actions";
+
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
-      <h1 className="text-center text-3xl font-semibold tracking-tight">
-        나만의 MVP, 여기서 시작해요
-      </h1>
+    <main className="mx-auto w-full max-w-5xl flex-1 p-4">
+      <h1 className="text-2xl font-bold">줍줍</h1>
+
+      {/* 로그인 상태는 요청마다 쿠키를 읽어야 해서 Suspense 안에서 따로 불러온다. */}
+      <Suspense fallback={<p className="mt-4 text-sm text-gray-500">불러오는 중…</p>}>
+        <AuthBar searchParams={searchParams} />
+      </Suspense>
     </main>
+  );
+}
+
+async function AuthBar({
+  searchParams,
+}: {
+  searchParams: PageProps<"/">["searchParams"];
+}) {
+  const { error } = await searchParams;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  return (
+    <section className="mt-4 rounded border p-4">
+      {error === "login" && (
+        <p className="mb-3 text-sm text-red-600">
+          로그인하지 못했어요. 다시 시도해 주세요.
+        </p>
+      )}
+
+      {user ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm">
+            <span className="font-medium">{user.email}</span> 로 로그인했어요
+          </p>
+          <form action={signOut}>
+            <button className="rounded border px-3 py-1 text-sm">로그아웃</button>
+          </form>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm">로그인하면 휴대폰과 PC에서 같이 볼 수 있어요</p>
+          <form action={signInWithGoogle}>
+            <button className="rounded bg-black px-3 py-1 text-sm text-white">
+              구글로 계속하기
+            </button>
+          </form>
+        </div>
+      )}
+    </section>
   );
 }
