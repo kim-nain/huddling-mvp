@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +18,12 @@ export default function Home({ searchParams }: PageProps<"/">) {
       <Suspense fallback={<p className="mt-4 text-sm text-gray-500">불러오는 중…</p>}>
         <Library searchParams={searchParams} />
       </Suspense>
+
+      <footer className="mt-10 text-sm">
+        <Link href="/privacy" className="underline">
+          개인정보처리방침
+        </Link>
+      </footer>
     </main>
   );
 }
