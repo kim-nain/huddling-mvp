@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { setSeen } from "./actions";
+import { deleteScrap, setSeen } from "./actions";
 import { Thumbnail } from "./thumbnail";
 import { TitleEditor } from "./title-editor";
 
@@ -20,11 +20,19 @@ export function ScrapCard({ scrap }: { scrap: Scrap }) {
   const [seen, showSeen] = useOptimistic(scrap.isSeen);
   const [message, setMessage] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const [deleting, startDeleting] = useTransition();
 
   function changeSeen(next: boolean) {
     startTransition(async () => {
       showSeen(next);
       setMessage(await setSeen(scrap.id, next));
+    });
+  }
+
+  function remove() {
+    if (!window.confirm("지울까요? 되살릴 수 없어요")) return;
+    startDeleting(async () => {
+      setMessage(await deleteScrap(scrap.id));
     });
   }
 
@@ -51,6 +59,13 @@ export function ScrapCard({ scrap }: { scrap: Scrap }) {
       />
       <p className="mt-1 truncate text-xs text-gray-500">{scrap.site}</p>
       {scrap.memo && <p className="mt-2 break-words">{scrap.memo}</p>}
+      <button
+        disabled={deleting}
+        onClick={remove}
+        className="relative z-10 mt-2 text-xs underline disabled:opacity-50"
+      >
+        {deleting ? "지우는 중…" : "지우기"}
+      </button>
       {message && <p className="mt-2 text-xs text-red-600">{message}</p>}
     </li>
   );

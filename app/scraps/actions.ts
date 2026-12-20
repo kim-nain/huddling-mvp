@@ -106,3 +106,22 @@ export async function setSeen(
   refresh();
   return null;
 }
+
+// "지우기": 스크랩 하나를 지운다. 되살릴 수 없다. 못 지우면 이유를 돌려준다.
+export async function deleteScrap(id: string): Promise<string | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return "로그인한 뒤 지울 수 있어요";
+
+  const { error } = await supabase.from("scraps").delete().eq("id", id);
+  if (error) {
+    console.error("스크랩 지우기 실패:", error.message);
+    return "지우지 못했어요. 다시 시도해 주세요";
+  }
+
+  // 다른 기기에서 이미 지운 카드여도 목록을 새로 불러와 화면에서 없앤다.
+  refresh();
+  return null;
+}
