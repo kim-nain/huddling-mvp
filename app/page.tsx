@@ -1,6 +1,9 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { signInWithGoogle, signOut } from "./auth/actions";
+import { SaveForm } from "./scraps/save-form";
+import { ScrapList } from "./scraps/scrap-list";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -9,17 +12,19 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
       {/* 로그인 상태는 요청마다 쿠키를 읽어야 해서 Suspense 안에서 따로 불러온다. */}
       <Suspense fallback={<p className="mt-4 text-sm text-gray-500">불러오는 중…</p>}>
-        <AuthBar searchParams={searchParams} />
+        <Library searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function AuthBar({
+async function Library({
   searchParams,
 }: {
   searchParams: PageProps<"/">["searchParams"];
 }) {
+  // 로그인 확인은 현재 시각을 쓰므로, 미리 그려 두지 않고 요청이 올 때 실행한다.
+  await connection();
   const { error } = await searchParams;
   const supabase = await createClient();
   const {
@@ -27,32 +32,41 @@ async function AuthBar({
   } = await supabase.auth.getUser();
 
   return (
-    <section className="mt-4 rounded border p-4">
-      {error === "login" && (
-        <p className="mb-3 text-sm text-red-600">
-          로그인하지 못했어요. 다시 시도해 주세요.
-        </p>
-      )}
-
-      {user ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm">
-            <span className="font-medium">{user.email}</span> 로 로그인했어요
+    <>
+      <section className="mt-4 rounded border p-4">
+        {error === "login" && (
+          <p className="mb-3 text-sm text-red-600">
+            로그인하지 못했어요. 다시 시도해 주세요.
           </p>
-          <form action={signOut}>
-            <button className="rounded border px-3 py-1 text-sm">로그아웃</button>
-          </form>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm">로그인하면 휴대폰과 PC에서 같이 볼 수 있어요</p>
-          <form action={signInWithGoogle}>
-            <button className="rounded bg-black px-3 py-1 text-sm text-white">
-              구글로 계속하기
-            </button>
-          </form>
-        </div>
+        )}
+
+        {user ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm">
+              <span className="font-medium">{user.email}</span> 로 로그인했어요
+            </p>
+            <form action={signOut}>
+              <button className="rounded border px-3 py-1 text-sm">로그아웃</button>
+            </form>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm">로그인하면 휴대폰과 PC에서 같이 볼 수 있어요</p>
+            <form action={signInWithGoogle}>
+              <button className="rounded bg-black px-3 py-1 text-sm text-white">
+                구글로 계속하기
+              </button>
+            </form>
+          </div>
+        )}
+      </section>
+
+      {user && (
+        <>
+          <SaveForm />
+          <ScrapList />
+        </>
       )}
-    </section>
+    </>
   );
 }
