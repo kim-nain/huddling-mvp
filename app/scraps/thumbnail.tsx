@@ -1,18 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import { LinkIcon } from "./icons";
 
 // 썸네일이 없거나 이미지 주소가 깨졌으면 기본 그림을 보여 준다.
-export function Thumbnail({ src }: { src: string | null }) {
+// 크기와 둥근 정도는 쓰는 곳에서 className으로 정한다.
+export function Thumbnail({
+  src,
+  className,
+}: {
+  src: string | null;
+  className: string;
+}) {
   const [broken, setBroken] = useState(false);
 
   if (!src || broken) {
     return (
       <div
         aria-hidden
-        className="flex aspect-video items-center justify-center rounded bg-gray-200 text-3xl"
+        className={`flex items-center justify-center bg-blank text-sub ${className}`}
       >
-        🔗
+        <LinkIcon />
       </div>
     );
   }
@@ -29,7 +37,7 @@ export function Thumbnail({ src }: { src: string | null }) {
         if (img?.complete && img.naturalWidth === 0) setBroken(true);
       }}
       onError={() => setBroken(true)}
-      className="aspect-video w-full rounded object-cover"
+      className={`bg-blank object-cover ${className}`}
     />
   );
 }

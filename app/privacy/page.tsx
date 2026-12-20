@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Logo } from "../logo";
 
 export const metadata: Metadata = { title: "개인정보처리방침 | 줍줍" };
 
@@ -8,11 +9,9 @@ const CONTACT = "andnain09@gmail.com";
 // 저장하는 정보나 쓰는 서비스가 바뀌면 이 글도 같이 고친다.
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 p-4 leading-relaxed">
-      <Link href="/" className="text-sm underline">
-        줍줍으로 돌아가기
-      </Link>
-      <h1 className="mt-4 text-2xl font-bold">개인정보처리방침</h1>
+    <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-12 leading-relaxed">
+      <Logo />
+      <h1 className="mt-7 text-[28px] leading-[1.32] font-bold tracking-[-0.045em] md:text-[34px]">개인정보처리방침</h1>
       <p className="mt-2">
         줍줍은 링크를 모아 카드로 보여 주는 스크랩 보관함이에요. 어떤 정보를 왜
         저장하고, 어떻게 지울 수 있는지 알려 드려요.
@@ -70,7 +69,7 @@ export default function PrivacyPage() {
 
       <Section title="5. 보관하고 지우기">
         <li>계정 정보와 스크랩은 직접 지우거나 삭제를 요청할 때까지 보관해요.</li>
-        <li>스크랩은 카드의 ‘지우기’로 바로 지울 수 있고, 되살릴 수 없어요.</li>
+        <li>스크랩은 카드의 ··· 버튼에 있는 ‘지우기’로 바로 지울 수 있고, 되살릴 수 없어요.</li>
         <li>
           계정을 지우고 싶으면 로그인에 쓴 이메일로 아래 주소에 알려 주세요.
           확인한 뒤 계정과 스크랩을 모두 지워요.
@@ -91,7 +90,10 @@ export default function PrivacyPage() {
         <li>내용이 바뀌면 이 페이지에 알려 드려요.</li>
       </Section>
 
-      <p className="mt-8 text-sm">시행일: 2026년 12월 20일</p>
+      <p className="mt-8 text-sm text-sub">시행일: 2026년 12월 20일</p>
+      <Link href="/" className="mt-6 inline-block underline underline-offset-4">
+        줍줍으로 돌아가기
+      </Link>
     </main>
   );
 }

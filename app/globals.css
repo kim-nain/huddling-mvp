@@ -1,26 +1,54 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* 색 이름과 쓰는 곳은 docs/design.md 3번에 있다. */
+@theme {
+  --color-paper: #f3f4f5;
+  --color-ink: #16181b;
+  --color-sub: #5f6368;
+  --color-accent: #ffd338;
+  --color-line: #eceef0;
+  --color-soft: #e4e6e8;
+  --color-blank: #e2e5e8;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-noto);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  color-scheme: light;
+  /* 카드가 줄어 스크롤 막대가 사라져도 화면이 옆으로 밀리지 않게 한다. */
+  scrollbar-gutter: stable;
+}
+
+@layer base {
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    /* 낱말 가운데에서 줄을 끊지 않되, 긴 주소는 칸을 넘치지 않게 끊는다. */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* 글자 아래쪽에만 칠하는 형광펜. 로고를 빼고 한 화면에 한 곳만 쓴다. */
+.marker {
+  margin: 0 -3px;
+  padding: 0 3px;
+  background: linear-gradient(
+    transparent 52%,
+    var(--color-accent) 52% 94%,
+    transparent 94%
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
