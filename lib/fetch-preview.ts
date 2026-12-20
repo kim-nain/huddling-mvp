@@ -20,8 +20,12 @@ const MAX_REDIRECTS = 5;
 // 실패해도 오류를 내지 않고, 주소에서 꺼낸 사이트 이름만 돌려준다.
 export async function fetchPreview(link: string): Promise<Preview> {
   const fallback = { title: null, thumbnailUrl: null, siteName: hostOf(link) };
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  const videoId = youtubeId(link);
+  if (videoId) return youtubePreview(videoId, signal);
+
   try {
-    const { html, url } = await loadPage(link);
+    const { text: html, url } = await load(link, /html/i, signal);
     const meta = readMeta(html);
     const pageTitle = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];
     const title = clean(
@@ -29,7 +33,8 @@ export async function fetchPreview(link: string): Promise<Preview> {
       300,
     );
     // 인스타처럼 막힌 글은 제목이 "Instagram"뿐이다. 이때는 못 가져온 것으로 본다.
-    const onlySiteName = title?.toLowerCase() === hostOf(link).split(".")[0];
+    const onlySiteName =
+      title?.toLowerCase().replace(/^- /, "") === hostOf(link).split(".")[0];
     return {
       title: onlySiteName ? null : title,
       thumbnailUrl: imageUrl(meta["og:image"] ?? meta["twitter:image"], url),
@@ -45,8 +50,46 @@ export function hostOf(link: string): string {
   return new URL(link).hostname.replace(/^www\./, "");
 }
 
-async function loadPage(link: string) {
-  const signal = AbortSignal.timeout(TIMEOUT_MS);
+function youtubeId(link: string): string | null {
+  const url = new URL(link);
+  const host = url.hostname.replace(/^(www|m|music)\./, "");
+  const id =
+    host === "youtu.be"
+      ? url.pathname.split("/")[1]
+      : host === "youtube.com"
+        ? (url.searchParams.get("v") ??
+          /^\/(?:shorts|live|embed)\/([^/]+)/.exec(url.pathname)?.[1])
+        : null;
+  return id && /^[\w-]{11}$/.test(id) ? id : null;
+}
+
+// 유튜브는 배포된 서버에 빈 페이지를 주기도 해서, 공식 정보 주소(oEmbed)에서 제목을 가져온다.
+// 썸네일 주소는 영상 번호로 정해져 있어서 제목을 못 가져와도 보여 줄 수 있다.
+async function youtubePreview(
+  id: string,
+  signal: AbortSignal,
+): Promise<Preview> {
+  let title: string | null = null;
+  try {
+    const video = encodeURIComponent(`https://www.youtube.com/watch?v=${id}`);
+    const { text } = await load(
+      `https://www.youtube.com/oembed?format=json&url=${video}`,
+      /json/i,
+      signal,
+    );
+    const data: unknown = JSON.parse(text)?.title;
+    if (typeof data === "string") title = data.trim().slice(0, 300) || null;
+  } catch (error) {
+    console.warn("유튜브 제목 가져오기 실패:", String(error));
+  }
+  return {
+    title,
+    thumbnailUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+    siteName: "YouTube",
+  };
+}
+
+async function load(link: string, wanted: RegExp, signal: AbortSignal) {
   let url = new URL(link);
   // 네이버 블로그는 휴대폰용 페이지에만 글 제목과 이미지가 들어 있다.
   if (url.hostname === "blog.naver.com") url.hostname = "m.blog.naver.com";
@@ -59,11 +102,11 @@ async function loadPage(link: string) {
       continue;
     }
     const type = res.headers["content-type"] ?? "";
-    if (status !== 200 || !/html/i.test(type)) {
+    if (status !== 200 || !wanted.test(type)) {
       res.destroy();
       throw new Error(`HTTP ${status} ${type}`);
     }
-    return { html: await readHtml(res, type), url };
+    return { text: await readText(res, type), url };
   }
   throw new Error("주소 이동이 너무 많음");
 }
@@ -87,7 +130,7 @@ function request(url: URL, signal: AbortSignal) {
           headers: {
             "user-agent":
               "Mozilla/5.0 (compatible; JupjupBot/1.0; link preview)",
-            accept: "text/html,application/xhtml+xml",
+            accept: "text/html,application/xhtml+xml,application/json;q=0.9",
             "accept-language": "ko,en;q=0.8",
             "accept-encoding": "gzip, br",
           },
@@ -130,7 +173,7 @@ const publicLookup: LookupFunction = (hostname, options, callback) => {
 };
 
 // 미리보기 정보는 <head> 안에 있으므로 거기까지만 읽는다.
-async function readHtml(res: http.IncomingMessage, type: string) {
+async function readText(res: http.IncomingMessage, type: string) {
   const encoding = res.headers["content-encoding"];
   const unzip =
     encoding === "br"
