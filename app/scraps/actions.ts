@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { extractLinks } from "@/lib/extract-links";
+import { fetchPreview } from "@/lib/fetch-preview";
 import { createClient } from "@/lib/supabase/server";
 
 export type SaveResult = { saved: boolean; message: string };
@@ -24,10 +25,17 @@ export async function saveScrap(formData: FormData): Promise<SaveResult> {
     return { saved: false, message: "메모는 100자까지 쓸 수 있어요" };
   }
 
+  // 못 가져와도 저장은 한다. 그때는 제목과 썸네일이 비어 있다.
+  const preview = await fetchPreview(links[0]);
+
   // 주인(user_id)은 DB가 로그인한 사람으로 자동으로 채운다.
-  const { error } = await supabase
-    .from("scraps")
-    .insert({ url: links[0], memo: memo || null });
+  const { error } = await supabase.from("scraps").insert({
+    url: links[0],
+    memo: memo || null,
+    title: preview.title,
+    thumbnail_url: preview.thumbnailUrl,
+    site_name: preview.siteName,
+  });
 
   if (error?.code === "23505") {
     return { saved: false, message: "이미 저장한 링크예요" };
@@ -43,4 +51,33 @@ export async function saveScrap(formData: FormData): Promise<SaveResult> {
     message:
       links.length > 1 ? "링크가 여러 개라 첫 번째만 저장했어요" : "저장했어요",
   };
+}
+
+// "제목 고치기": 제목 한 칸만 바꾼다. 못 바꾸면 이유를 돌려준다.
+export async function updateTitle(
+  id: string,
+  title: string,
+): Promise<string | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return "로그인한 뒤 고칠 수 있어요";
+
+  const next = String(title).trim();
+  if (!next) return "제목을 적어 주세요";
+  if (next.length > 300) return "제목은 300자까지 쓸 수 있어요";
+
+  const { data, error } = await supabase
+    .from("scraps")
+    .update({ title: next })
+    .eq("id", id)
+    .select("id");
+  if (error || data.length === 0) {
+    console.error("제목 고치기 실패:", error?.message ?? "스크랩 없음");
+    return "고치지 못했어요. 다시 시도해 주세요";
+  }
+
+  refresh();
+  return null;
 }
