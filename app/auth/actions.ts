@@ -1,26 +1,21 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { canUseGoogleDirectly, startGoogleLogin } from "@/lib/google-login";
+import { siteOrigin } from "@/lib/site-origin";
 import { createClient } from "@/lib/supabase/server";
 
-// 지금 열려 있는 사이트 주소 (내 컴퓨터면 http://localhost:3000, Vercel이면 그 주소)
-async function siteOrigin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto =
-    h.get("x-forwarded-proto") ??
-    (host?.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
-
-// "구글로 계속하기" 버튼: Supabase에 구글 로그인을 요청하고 구글 화면으로 보낸다.
+// "구글로 계속하기" 버튼: 구글 계정 고르기 화면으로 보낸다.
 export async function signInWithGoogle() {
+  const origin = await siteOrigin();
+  if (canUseGoogleDirectly(origin)) redirect(await startGoogleLogin(origin));
+
+  // 구글 키가 없거나 등록하지 않은 주소면 Supabase를 거쳐 로그인한다.
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${await siteOrigin()}/auth/callback`,
+      redirectTo: `${origin}/auth/callback`,
       // 로그인할 때마다 구글 계정을 고르게 한다. 없으면 마지막 계정으로 바로 로그인된다.
       queryParams: { prompt: "select_account" },
     },

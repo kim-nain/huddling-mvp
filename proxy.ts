@@ -40,6 +40,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // 그림 파일, favicon 같은 정적 파일과 구글에서 돌아오는 주소는 건너뛴다.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|auth/callback|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|auth/callback|auth/google|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
